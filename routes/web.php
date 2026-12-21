@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\VerifikasiController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,14 @@ Route::post('/verifikasi', [VerifikasiController::class, 'proses'])->name('verif
 Route::post('/verifikasi/kirim', [VerifikasiController::class, 'kirim'])
     ->middleware('throttle:5,60')
     ->name('verifikasi.kirim');
+
+/*
+ * Login identifier ganda (username ATAU no HP) + logout. Rate limit login
+ * memakai RateLimiter per identifier+IP di dalam controller.
+ */
+Route::get('/login', [LoginController::class, 'create'])->name('login');
+Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 /*
  * Dashboard member - gerbang `verified.phone`.
