@@ -6,6 +6,8 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -41,5 +43,20 @@ class User extends Authenticatable
             'password_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    public function profil(): HasOne
+    {
+        return $this->hasOne(MemberProfile::class);
+    }
+
+    public function kodeVerifikasi(): HasMany
+    {
+        return $this->hasMany(VerificationCode::class);
+    }
+
+    public function aktivitas(): HasMany
+    {
+        return $this->hasMany(MemberActivity::class);
     }
 }
