@@ -60,6 +60,13 @@ return [
     |
     | PENTING: di production kanal `log` DITOLAK (fail-closed) - lihat
     | `OtpChannelManager` - agar OTP tidak pernah bocor ke log.
+    |
+    | CATATAN KUOTA (4 lapis, lihat PhoneVerificationService):
+    | 1. cooldown antar permintaan (cooldown_seconds)
+    | 2. batas per jam per akun (max_per_hour)
+    | 3. batas per hari per akun (max_per_day) - Fase 1 satu nomor = satu
+    |    akun (users.phone unique), jadi kuota per nomor ikut tercakup
+    | 4. batas percobaan kode (member.verification.phone_otp_max_attempts)
     */
     'otp' => [
         'channel'               => env('OTP_CHANNEL', 'log'),
@@ -69,7 +76,6 @@ return [
         'cooldown_seconds'      => (int) env('OTP_COOLDOWN_SECONDS', 60),
         'max_per_hour'          => (int) env('OTP_MAX_PER_HOUR', 3),
         'max_per_day'           => (int) env('OTP_MAX_PER_DAY', 8),
-        'max_per_phone_per_day' => (int) env('OTP_MAX_PER_PHONE_PER_DAY', 5),
     ],
 
     /*

@@ -49,7 +49,7 @@ class VerificationCodeTest extends TestCase
 
         VerificationCode::create([
             'user_id' => $user->id,
-            'kanal' => 'sms',
+            'kanal' => 'phone',
             'tujuan' => $nomor,
             'kode_hash' => bcrypt('123456'),
             'kedaluwarsa_pada' => now()->addMinutes(10),
@@ -70,7 +70,7 @@ class VerificationCodeTest extends TestCase
 
         VerificationCode::create([
             'user_id' => $user->id,
-            'kanal' => 'sms',
+            'kanal' => 'phone',
             'tujuan' => '+6281234567801',
             'kode_hash' => bcrypt('123456'),
             'kedaluwarsa_pada' => now()->addMinutes(10),
@@ -88,7 +88,7 @@ class VerificationCodeTest extends TestCase
 
         $kode = VerificationCode::create([
             'user_id' => $user->id,
-            'kanal' => 'whatsapp',
+            'kanal' => 'phone',
             'tujuan' => '+6281234567801',
             'kode_hash' => bcrypt('654321'),
             'kedaluwarsa_pada' => now()->addMinutes(10),
@@ -96,7 +96,7 @@ class VerificationCodeTest extends TestCase
 
         $this->assertSame(0, (int) $kode->percobaan);
         $this->assertNull($kode->dipakai_pada, 'Kode baru belum boleh terpakai.');
-        $this->assertSame('whatsapp', $kode->kanal);
+        $this->assertSame('phone', $kode->kanal);
     }
 
     public function test_kode_terkait_dengan_user(): void
@@ -105,7 +105,7 @@ class VerificationCodeTest extends TestCase
 
         $kode = VerificationCode::create([
             'user_id' => $user->id,
-            'kanal' => 'sms',
+            'kanal' => 'phone',
             'tujuan' => '+6281234567801',
             'kode_hash' => bcrypt('111222'),
             'kedaluwarsa_pada' => now()->addMinutes(10),
