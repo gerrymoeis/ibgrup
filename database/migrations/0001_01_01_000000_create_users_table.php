@@ -13,16 +13,26 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
+            $table->string('nama');
+            $table->string('username', 64)->unique();
+            $table->string('phone', 32)->unique();
             $table->string('password');
+            $table->string('peran', 32)->default('member');
+            $table->boolean('is_active')->default(true);
+            $table->timestamp('phone_verified_at')->nullable();
+            $table->timestamp('password_changed_at')->nullable();
+            $table->timestamp('last_login_at')->nullable();
+            $table->string('last_login_ip', 45)->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
 
+        /*
+         * Reset password memakai identifier (username ATAU nomor HP) karena
+         * Fase 1 tidak memiliki kolom email (lihat tests/Feature/UserSchemaTest).
+         */
         Schema::create('password_reset_tokens', function (Blueprint $table) {
-            $table->string('email')->primary();
+            $table->string('identifier')->primary();
             $table->string('token');
             $table->timestamp('created_at')->nullable();
         });

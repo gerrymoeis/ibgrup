@@ -25,21 +25,33 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'nama' => fake()->name(),
+            'username' => fake()->unique()->regexify('[a-z]{5,10}[0-9]{0,3}'),
+            'phone' => '+628' . fake()->unique()->numerify('1#########'),
             'password' => static::$password ??= Hash::make('password'),
+            'peran' => 'member',
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Indicate that the model's phone number has not been verified yet.
      */
-    public function unverified(): static
+    public function unverifiedPhone(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'phone_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the model's account is deactivated.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
         ]);
     }
 }
