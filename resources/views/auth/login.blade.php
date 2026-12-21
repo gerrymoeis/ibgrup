@@ -36,6 +36,11 @@
             <label for="password" class="block text-sm font-medium">Password</label>
             <input id="password" name="password" type="password" required
                    class="mt-1 w-full rounded border border-gray-300 p-2">
+            <p class="mt-1 text-right text-xs">
+                <a href="{{ route('password.request') }}" class="text-blue-600 hover:underline">
+                    Lupa password?
+                </a>
+            </p>
             @error('password')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror

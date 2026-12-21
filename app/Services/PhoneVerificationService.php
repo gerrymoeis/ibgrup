@@ -29,9 +29,16 @@ class PhoneVerificationService
     ) {
     }
 
-    /** Buat & kirim kode OTP baru untuk verifikasi nomor HP user. */
-    public function kirim(User $user): VerificationCode
+    /**
+     * Buat & kirim kode OTP baru untuk user.
+     *
+     * @param  string  $konteks  'phone' (verifikasi nomor) atau 'recovery'
+     *                           (pemulihan password via no HP).
+     */
+    public function kirim(User $user, string $konteks = 'phone'): VerificationCode
     {
+        $kanal = $konteks === 'recovery' ? 'recovery' : 'phone';
+
         if (! config('member.verification.phone_enabled', true)) {
             throw ValidationException::withMessages([
                 'phone' => 'Verifikasi telepon sedang tidak tersedia. Silakan coba lagi nanti.',
@@ -54,13 +61,13 @@ class PhoneVerificationService
 
         // Satu kode aktif per permintaan - kode sebelumnya langsung dimatikan.
         VerificationCode::where('user_id', $user->id)
-            ->where('kanal', 'phone')
+            ->where('kanal', $kanal)
             ->whereNull('dipakai_pada')
             ->update(['dipakai_pada' => now()]);
 
         $record = VerificationCode::create([
             'user_id'          => $user->id,
-            'kanal'            => 'phone',
+            'kanal'            => $kanal,
             'tujuan'           => $tujuan,
             'kode_hash'        => Hash::make($kode),
             'kedaluwarsa_pada' => now()->addMinutes($ttl),
@@ -68,7 +75,7 @@ class PhoneVerificationService
         ]);
 
         try {
-            $hasil = $this->otp->kirim($tujuan, $kode, 'verifikasi', $ttl);
+            $hasil = $this->otp->kirim($tujuan, $kode, $konteks, $ttl);
         } catch (Throwable $e) {
             $record->forceFill([
                 'status_kirim'  => 'gagal',
@@ -76,7 +83,7 @@ class PhoneVerificationService
                 'dipakai_pada'  => now(),
             ])->save();
 
-            $this->activity->catat($user, 'otp_gagal', 'Pengiriman kode OTP gagal');
+            $this->activity->catat($user, 'otp_gagal', 'Pengiriman kode OTP gagal', ['konteks' => $konteks]);
 
             // Pesan ramah tanpa membocorkan detail internal.
             throw ValidationException::withMessages([
@@ -91,15 +98,23 @@ class PhoneVerificationService
             'dikirim_pada'     => now(),
         ])->save();
 
-        $this->activity->catat($user, 'otp_dikirim', 'Kode OTP dikirim via ' . $hasil['kanal']);
+        $this->activity->catat($user, 'otp_dikirim', 'Kode OTP dikirim via ' . $hasil['kanal'], [
+            'konteks' => $konteks,
+        ]);
 
         return $record;
     }
 
-    /** Cocokkan kode yang dimasukkan user; tandai nomor terverifikasi bila benar. */
-    public function verifikasi(User $user, string $kode): bool
+    /**
+     * Cocokkan kode yang dimasukkan user; tandai sesuai konteks:
+     * 'phone' -> nomor terverifikasi; 'recovery' -> hanya membuktikan
+     * kontrol nomor (status verifikasi & data akun TIDAK berubah).
+     */
+    public function verifikasi(User $user, string $kode, string $konteks = 'phone'): bool
     {
-        $record = $this->cocokkan($user, $kode);
+        $kanal = $konteks === 'recovery' ? 'recovery' : 'phone';
+
+        $record = $this->cocokkan($user, $kanal, $kode);
 
         if (! $record) {
             return false;
@@ -107,9 +122,13 @@ class PhoneVerificationService
 
         $record->forceFill(['dipakai_pada' => now()])->save();
 
-        $user->forceFill(['phone_verified_at' => now()])->save();
+        if ($kanal === 'phone') {
+            $user->forceFill(['phone_verified_at' => now()])->save();
 
-        $this->activity->catat($user, 'verifikasi_telepon', 'Nomor telepon berhasil diverifikasi');
+            $this->activity->catat($user, 'verifikasi_telepon', 'Nomor telepon berhasil diverifikasi');
+        } else {
+            $this->activity->catat($user, 'pemulihan_akun', 'Memverifikasi kepemilikan nomor untuk pemulihan akun');
+        }
 
         return true;
     }
@@ -157,10 +176,10 @@ class PhoneVerificationService
     }
 
     /** Cari kode aktif terbaru & cocokkan; kelola penghitung percobaan salah. */
-    private function cocokkan(User $user, string $kode): ?VerificationCode
+    private function cocokkan(User $user, string $kanal, string $kode): ?VerificationCode
     {
         $record = VerificationCode::where('user_id', $user->id)
-            ->where('kanal', 'phone')
+            ->where('kanal', $kanal)
             ->whereNull('dipakai_pada')
             ->latest('id')
             ->first();
