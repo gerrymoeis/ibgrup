@@ -27,7 +27,9 @@ class UserFactory extends Factory
         return [
             'nama' => fake()->name(),
             'username' => fake()->unique()->regexify('[a-z]{5,10}[0-9]{0,3}'),
-            'phone' => '+628' . fake()->unique()->numerify('1#########'),
+            // Format ternormalisasi (08...) - sama seperti data produksi
+            // setelah lewat RegisterController/PhoneNumber::normalize.
+            'phone' => '0812' . fake()->unique()->numerify('#########'),
             'password' => static::$password ??= Hash::make('password'),
             'peran' => 'member',
             'is_active' => true,
