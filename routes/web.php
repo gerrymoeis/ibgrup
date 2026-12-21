@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\VerifikasiController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +22,14 @@ Route::post('/register', [RegisterController::class, 'store'])
     ->name('register.store');
 
 /*
+ * Login identifier ganda (username ATAU no HP) + logout. Rate limit login
+ * memakai RateLimiter per identifier+IP di dalam controller.
+ */
+Route::get('/login', [LoginController::class, 'create'])->name('login');
+Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+/*
  * Verifikasi nomor HP via OTP - wajib sebelum masuk dashboard.
  */
 Route::get('/verifikasi', [VerifikasiController::class, 'show'])->name('verifikasi.show');
@@ -28,17 +39,13 @@ Route::post('/verifikasi/kirim', [VerifikasiController::class, 'kirim'])
     ->name('verifikasi.kirim');
 
 /*
- * Login identifier ganda (username ATAU no HP) + logout. Rate limit login
- * memakai RateLimiter per identifier+IP di dalam controller.
+ * Area member - semua dijaga gerbang `verified.phone`
+ * (tamu -> /login; belum verifikasi -> /verifikasi).
  */
-Route::get('/login', [LoginController::class, 'create'])->name('login');
-Route::post('/login', [LoginController::class, 'store'])->name('login.store');
-Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+Route::middleware('verified.phone')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-/*
- * Dashboard member - gerbang `verified.phone`.
- * (Konten lengkap: langkah L7)
- */
-Route::get('/dashboard', function () {
-    return response('Dashboard ibgrup', 200);
-})->middleware('verified.phone')->name('dashboard');
+    Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+    Route::patch('/profil', [ProfilController::class, 'update'])->name('profil.update');
+    Route::patch('/profil/password', [PasswordController::class, 'update'])->name('profil.password');
+});

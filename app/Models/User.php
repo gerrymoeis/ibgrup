@@ -19,6 +19,7 @@ use Illuminate\Notifications\Notifiable;
     'peran',
     'is_active',
     'phone_verified_at',
+    'username_changed_at',
     'password_changed_at',
     'last_login_at',
     'last_login_ip',
@@ -40,6 +41,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'phone_verified_at' => 'datetime',
+            'username_changed_at' => 'datetime',
             'password_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
