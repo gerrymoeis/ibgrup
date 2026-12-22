@@ -26,7 +26,6 @@ class UserFactory extends Factory
     {
         return [
             'nama' => fake()->name(),
-            'username' => fake()->unique()->regexify('[a-z]{5,10}[0-9]{0,3}'),
             // Format ternormalisasi (08...) - sama seperti data produksi
             // setelah lewat RegisterController/PhoneNumber::normalize.
             'phone' => '0812' . fake()->unique()->numerify('#########'),

@@ -18,7 +18,7 @@
                 </span>
                 <div class="min-w-0">
                     <p class="truncate text-sm font-medium">{{ $user->nama }}</p>
-                    <p class="truncate text-xs text-gray-500">{{ $user->username }}</p>
+                    <p class="truncate text-xs text-gray-500">{{ $user->phone }}</p>
                 </div>
             </div>
 

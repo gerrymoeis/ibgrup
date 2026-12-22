@@ -43,7 +43,6 @@ class PasswordResetOtpTest extends TestCase
     private function userAktif(array $ubah = []): User
     {
         return User::factory()->create(array_merge([
-            'username'         => 'gerry',
             'phone'            => '081234567890',
             'password'         => 'rahasia123',
             'phone_verified_at' => now(),
@@ -57,7 +56,8 @@ class PasswordResetOtpTest extends TestCase
         $response = $this->get('/lupa-password');
 
         $response->assertOk();
-        $response->assertSee('name="identifier"', false);
+        $response->assertSee('name="phone"', false);
+        $response->assertDontSee('name="identifier"', false, 'Pemulihan kini hanya via no HP.');
     }
 
     public function test_alur_lengkap_reset_password(): void
@@ -66,7 +66,7 @@ class PasswordResetOtpTest extends TestCase
         $this->withoutVite();
 
         // 1. Minta kode
-        $this->post('/lupa-password', ['identifier' => 'gerry'])
+        $this->post('/lupa-password', ['phone' => '081234567890'])
             ->assertRedirect('/lupa-password/kode');
         $this->assertCount(1, $this->kirimSms);
 
@@ -90,20 +90,20 @@ class PasswordResetOtpTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_identifier_tidak_dikenal_mendapat_pesan_generik(): void
+    public function test_nomor_hp_tidak_dikenal_mendapat_pesan_generik(): void
     {
         $this->userAktif();
 
-        // Kasus tidak dikenal
-        $this->post('/lupa-password', ['identifier' => 'tidakada'])
+        // Kasus tidak dikenal (format valid, nomor tak terdaftar)
+        $this->post('/lupa-password', ['phone' => '0899999999999'])
             ->assertRedirect('/lupa-password/kode')
             ->assertSessionHasNoErrors();
         $pesanTidakDikenal = session('sukses');
-        $this->assertCount(0, $this->kirimSms, 'Kode tidak boleh dikirim ke identifier tak dikenal.');
+        $this->assertCount(0, $this->kirimSms, 'Kode tidak boleh dikirim ke nomor tak dikenal.');
         $this->assertNull(session('recovery_pending_user_id'));
 
         // Kasus terdaftar - pesan harus SAMA (anti enumerasi)
-        $this->post('/lupa-password', ['identifier' => 'gerry'])
+        $this->post('/lupa-password', ['phone' => '081234567890'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(
@@ -127,7 +127,7 @@ class PasswordResetOtpTest extends TestCase
     {
         $user = $this->userAktif(['phone_verified_at' => null]);
 
-        $this->post('/lupa-password', ['identifier' => 'gerry'])
+        $this->post('/lupa-password', ['phone' => '081234567890'])
             ->assertRedirect('/lupa-password/kode')
             ->assertSessionHasNoErrors();
 
@@ -151,7 +151,7 @@ class PasswordResetOtpTest extends TestCase
     {
         $this->userAktif(['is_active' => false]);
 
-        $this->post('/lupa-password', ['identifier' => 'gerry'])
+        $this->post('/lupa-password', ['phone' => '081234567890'])
             ->assertSessionHasNoErrors();
 
         $this->assertCount(0, $this->kirimSms);
@@ -161,7 +161,7 @@ class PasswordResetOtpTest extends TestCase
     public function test_kode_salah_ditolak(): void
     {
         $this->userAktif();
-        $this->post('/lupa-password', ['identifier' => 'gerry']);
+        $this->post('/lupa-password', ['phone' => '081234567890']);
         $this->get('/lupa-password/kode');
 
         $this->post('/lupa-password/kode', ['kode' => $this->kodeSalah()])
@@ -203,7 +203,7 @@ class PasswordResetOtpTest extends TestCase
         $statusTerakhir = 200;
 
         for ($i = 0; $i < 4; $i++) {
-            $statusTerakhir = $this->post('/lupa-password', ['identifier' => 'gerry'])->status();
+            $statusTerakhir = $this->post('/lupa-password', ['phone' => '081234567890'])->status();
         }
 
         $this->assertSame(429, $statusTerakhir, 'Permintaan ke-4 harus ditolak throttle.');
@@ -254,7 +254,7 @@ class PasswordResetOtpTest extends TestCase
     /** Jalankan alur sampai sesi sah terbentuk (sebelum password diganti). */
     private function alurSampaiVerifikasiKode(): void
     {
-        $this->post('/lupa-password', ['identifier' => 'gerry']);
+        $this->post('/lupa-password', ['phone' => '081234567890']);
         $this->get('/lupa-password/kode');
         $this->post('/lupa-password/kode', ['kode' => $this->kodeTerkirim()]);
     }

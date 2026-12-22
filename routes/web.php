@@ -23,8 +23,9 @@ Route::post('/register', [RegisterController::class, 'store'])
     ->name('register.store');
 
 /*
- * Login identifier ganda (username ATAU no HP) + logout. Rate limit login
- * memakai RateLimiter per identifier+IP di dalam controller.
+ * Login nomor HP + password (arahan user 22 Des 2026 - username dihapus) +
+ * logout. Rate limit login memakai RateLimiter per nomor+IP di dalam
+ * controller.
  */
 Route::get('/login', [LoginController::class, 'create'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->name('login.store');

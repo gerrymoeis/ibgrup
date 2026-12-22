@@ -10,16 +10,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Login identifier ganda: username ATAU nomor HP + password (keputusan Q1).
+ * Login: nomor HP + password saja (arahan user 22 Des 2026 - username dihapus).
  *
- * Keamanan: RateLimiter 5 gagal/menit per identifier+IP, pesan gagal generik
- * (anti user-enumeration), cek `is_active` SETELAH password cocok, sesi
- * diregenerasi setelah login (anti session fixation).
+ * Keamanan: normalisasi nomor SEBELUM validasi & pencarian (format `+62...`,
+ * `62...`, `08...` diterima), RateLimiter 5 gagal/menit per nomor+IP, pesan
+ * gagal generik (anti user-enumeration), cek `is_active` SETELAH password
+ * cocok, sesi diregenerasi setelah login (anti session fixation).
  */
 class LoginController extends Controller
 {
@@ -38,31 +38,38 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'identifier' => ['required', 'string', 'max:64'],
-            'password'   => ['required', 'string'],
+        $request->merge([
+            'phone' => PhoneNumber::normalize(trim((string) $request->input('phone'))),
         ]);
 
-        $identifier = trim($data['identifier']);
-        $kunci = 'login:' . Str::lower($identifier) . '|' . $request->ip();
+        $data = $request->validate([
+            'phone'    => ['required', 'string', 'max:32', 'regex:/^08[1-9][0-9]{6,11}$/'],
+            'password' => ['required', 'string'],
+        ], [
+            'phone.required' => 'Nomor HP wajib diisi.',
+            'phone.regex'    => 'Nomor HP tidak valid. Gunakan format Indonesia, contoh 081234567890.',
+        ]);
+
+        $telepon = $data['phone'];
+        $kunci = 'login:' . $telepon . '|' . $request->ip();
         $maks = max(1, (int) config('member.login.max_attempts', 5));
 
         if (RateLimiter::tooManyAttempts($kunci, $maks)) {
             $detik = RateLimiter::availableIn($kunci);
 
             throw ValidationException::withMessages([
-                'identifier' => "Terlalu banyak percobaan. Coba lagi dalam {$detik} detik.",
+                'phone' => "Terlalu banyak percobaan. Coba lagi dalam {$detik} detik.",
             ]);
         }
 
-        $user = $this->cari($identifier);
+        $user = User::where('phone', $telepon)->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($kunci, max(1, (int) config('member.login.decay_seconds', 60)));
 
             // Pesan generik - tidak membedakan "akun tidak ada" vs "salah".
             throw ValidationException::withMessages([
-                'identifier' => 'Identifier atau password salah.',
+                'phone' => 'Nomor HP atau password salah.',
             ]);
         }
 
@@ -71,7 +78,7 @@ class LoginController extends Controller
 
             // Hanya setelah password cocok - pembuktian kepemilikan akun.
             throw ValidationException::withMessages([
-                'identifier' => 'Akun ini tidak aktif. Hubungi admin.',
+                'phone' => 'Akun ini tidak aktif. Hubungi admin.',
             ]);
         }
 
@@ -98,16 +105,5 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/login');
-    }
-
-    private function cari(string $identifier): ?User
-    {
-        $username = Str::lower($identifier);
-        $phone = PhoneNumber::normalize($identifier);
-
-        return User::where(function ($query) use ($username, $phone) {
-            $query->where('username', $username)
-                ->orWhere('phone', $phone);
-        })->first();
     }
 }

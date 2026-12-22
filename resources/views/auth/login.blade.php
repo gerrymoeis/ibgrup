@@ -6,7 +6,7 @@
 <div class="rounded-xl bg-white p-6 shadow">
     <h1 class="text-xl font-semibold">Masuk</h1>
     <p class="mt-1 text-sm text-gray-500">
-        Gunakan username atau nomor HP Anda.
+        Masukkan nomor HP terdaftar Anda.
     </p>
 
     @if ($errors->any())
@@ -23,11 +23,13 @@
         @csrf
 
         <div>
-            <label for="identifier" class="block text-sm font-medium">Username atau Nomor HP</label>
-            <input id="identifier" name="identifier" type="text" value="{{ old('identifier') }}" required
+            <label for="phone" class="block text-sm font-medium">Nomor HP</label>
+            <input id="phone" name="phone" type="tel" inputmode="numeric" value="{{ old('phone') }}" required
                    class="mt-1 w-full rounded border border-gray-300 p-2"
-                   placeholder="gerry atau 081234567890">
-            @error('identifier')
+                   placeholder="081234567890"
+                   autocomplete="tel">
+            <p class="mt-1 text-xs text-gray-500">Contoh: 081234567890 (boleh format +62812…)</p>
+            @error('phone')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>

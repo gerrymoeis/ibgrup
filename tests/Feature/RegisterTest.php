@@ -19,7 +19,6 @@ class RegisterTest extends TestCase
     {
         return array_merge([
             'nama'                 => 'Gerry Moeis',
-            'username'             => 'gerry',
             'phone'                => '+6281234567890',
             'password'             => 'rahasia123',
             'password_confirmation' => 'rahasia123',
@@ -35,7 +34,7 @@ class RegisterTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('name="nama"', false);
-        $response->assertSee('name="username"', false);
+        $response->assertDontSee('name="username"', false, 'Login hanya no HP - form daftar tak boleh punya username.');
         $response->assertSee('name="phone"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('name="setuju"', false);
@@ -47,7 +46,7 @@ class RegisterTest extends TestCase
 
         $response->assertRedirect('/verifikasi');
 
-        $user = User::where('username', 'gerry')->firstOrFail();
+        $user = User::where('phone', '081234567890')->firstOrFail();
 
         $this->assertNull($user->phone_verified_at, 'Nomor HP harus belum terverifikasi.');
         $this->assertSame('member', $user->peran);
@@ -60,11 +59,10 @@ class RegisterTest extends TestCase
     public function test_nomor_hp_dinormalisasi_sebelum_disimpan(): void
     {
         $this->post('/register', $this->dataValid([
-            'username' => 'gerry',
-            'phone'    => '62812-3456-7890',
+            'phone' => '62812-3456-7890',
         ]));
 
-        $this->assertSame('081234567890', User::where('username', 'gerry')->firstOrFail()->phone);
+        $this->assertSame('081234567890', User::where('phone', '081234567890')->firstOrFail()->phone);
     }
 
     /**
@@ -109,29 +107,21 @@ class RegisterTest extends TestCase
         $this->assertTrue($kode->kedaluwarsa_pada->isFuture());
     }
 
-    public function test_username_dinormalisasi_lowercase(): void
-    {
-        $this->post('/register', $this->dataValid([
-            'username' => '  Gerry_1  ',
-        ]));
-
-        $this->assertSame('gerry_1', User::where('username', 'gerry_1')->firstOrFail()->username);
-    }
-
     public function test_field_wajib_kosong_ditolak(): void
     {
         $response = $this->post('/register', []);
 
-        $response->assertSessionHasErrors(['nama', 'username', 'phone', 'password', 'setuju']);
+        $response->assertSessionHasErrors(['nama', 'phone', 'password', 'setuju']);
         $this->assertSame(0, User::count());
     }
 
-    public function test_username_harus_lowercase_alnum_underscore_dan_diawali_huruf(): void
+    /** Field username lama (bila masih terkirim form cache) diabaikan - bukan error. */
+    public function test_field_username_lama_diabaikan(): void
     {
-        $response = $this->post('/register', $this->dataValid(['username' => '123gerry']));
+        $response = $this->post('/register', $this->dataValid(['username' => 'gerry']));
 
-        $response->assertSessionHasErrors('username');
-        $this->assertSame(0, User::count());
+        $response->assertSessionHasNoErrors();
+        $this->assertSame('081234567890', User::where('phone', '081234567890')->firstOrFail()->phone);
     }
 
     public function test_password_wajib_memiliki_huruf_dan_angka(): void
@@ -155,21 +145,11 @@ class RegisterTest extends TestCase
         $response->assertSessionHasErrors('password');
     }
 
-    public function test_username_sudah_terdaftar_ditolak(): void
-    {
-        User::factory()->create(['username' => 'gerry', 'phone' => '+6289999999991']);
-
-        $response = $this->post('/register', $this->dataValid());
-
-        $response->assertSessionHasErrors('username');
-        $this->assertSame(1, User::count());
-    }
-
     public function test_nomor_hp_sudah_terdaftar_ditolak(): void
     {
-        User::factory()->create(['username' => 'lain', 'phone' => '081234567890']);
+        User::factory()->create(['phone' => '081234567890']);
 
-        $response = $this->post('/register', $this->dataValid(['username' => 'gerry']));
+        $response = $this->post('/register', $this->dataValid());
 
         $response->assertSessionHasErrors('phone');
         $this->assertSame(1, User::count());
@@ -197,12 +177,12 @@ class RegisterTest extends TestCase
             }
 
             $sudah = true;
-            User::factory()->create(['username' => 'gerry', 'phone' => '+6289999999999']);
+            User::factory()->create(['phone' => '081234567890']);
         });
 
         $response = $this->post('/register', $this->dataValid());
 
-        $response->assertSessionHasErrors('username');
+        $response->assertSessionHasErrors('phone');
         $this->assertSame(1, User::count(), 'Hanya baris pesaing yang tersimpan - pendaftaran gagal.');
     }
 
@@ -221,7 +201,7 @@ class RegisterTest extends TestCase
     {
         $this->post('/register', $this->dataValid());
 
-        $user = User::where('username', 'gerry')->firstOrFail();
+        $user = User::where('phone', '081234567890')->firstOrFail();
 
         $this->assertSame(
             ['register', 'otp_dikirim'],

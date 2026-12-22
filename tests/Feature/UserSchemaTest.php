@@ -20,7 +20,7 @@ class UserSchemaTest extends TestCase
         $wajib = [
             'id',
             'nama',
-            'username',
+            'phone',
             'phone',
             'password',
             'peran',
@@ -43,9 +43,10 @@ class UserSchemaTest extends TestCase
     }
 
     /**
-     * Fase 1 tanpa verifikasi email (arahan user 21 Des 2026).
+     * Fase 1 tanpa verifikasi email (arahan user 21 Des 2026);
+     * login kini hanya no HP + password - username dihapus (22 Des 2026).
      */
-    public function test_tabel_users_tidak_memiliki_kolom_email(): void
+    public function test_tabel_users_tidak_memiliki_kolom_email_dan_username(): void
     {
         $this->assertFalse(
             Schema::hasColumn('users', 'email'),
@@ -56,24 +57,23 @@ class UserSchemaTest extends TestCase
             Schema::hasColumn('users', 'email_verified_at'),
             'Fase 1 tidak memakai verifikasi email.'
         );
+
+        $this->assertFalse(
+            Schema::hasColumn('users', 'username'),
+            'Login hanya no HP + password - kolom username tidak boleh ada.'
+        );
     }
 
     /**
-     * Username & nomor HP unik - mencegah duplikasi akun (prioritas 1: validitas data).
+     * Nomor HP unik - mencegah duplikasi akun (prioritas 1: validitas data).
      */
-    public function test_username_dan_phone_bersifat_unik(): void
+    public function test_phone_bersifat_unik(): void
     {
-        User::factory()->create([
-            'username' => 'gerry',
-            'phone' => '+6281234567801',
-        ]);
+        User::factory()->create(['phone' => '081234567801']);
 
         $this->expectException(UniqueConstraintViolationException::class);
 
-        User::factory()->create([
-            'username' => 'gerry',
-            'phone' => '+6281234567802',
-        ]);
+        User::factory()->create(['phone' => '081234567801']);
     }
 
     /**
@@ -100,7 +100,7 @@ class UserSchemaTest extends TestCase
     }
 
     /**
-     * Reset password memakai identifier (username/no HP) - bukan email.
+     * Reset password memakai identifier (nomor HP) - bukan email.
      */
     public function test_tabel_token_reset_memakai_identifier_bukan_email(): void
     {

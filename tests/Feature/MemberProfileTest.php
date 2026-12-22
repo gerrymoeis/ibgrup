@@ -17,7 +17,6 @@ class MemberProfileTest extends TestCase
     {
         return User::factory()->create(array_merge([
             'nama'             => 'Gerry Moeis',
-            'username'         => 'gerry',
             'phone'            => '081234567890',
             'phone_verified_at' => now(),
         ], $ubah));
@@ -27,17 +26,20 @@ class MemberProfileTest extends TestCase
     private function dataProfil(array $ubah = []): array
     {
         return array_merge([
-            'nama'     => 'Gerry Baru',
-            'alamat'   => 'Jl. Baru No. 2',
-            'username' => 'gerry',
+            'nama'   => 'Gerry Baru',
+            'alamat' => 'Jl. Baru No. 2',
         ], $ubah);
     }
 
-    public function test_tabel_users_memiliki_kolom_waktu_ubah_username(): void
+    public function test_tabel_users_tidak_memiliki_kolom_username(): void
     {
-        $this->assertTrue(
+        $this->assertFalse(
+            Schema::hasColumn('users', 'username'),
+            'Login kini hanya no HP - kolom username sudah dihapus.'
+        );
+        $this->assertFalse(
             Schema::hasColumn('users', 'username_changed_at'),
-            'Aturan ubah username 1x/30 hari (Q2) butuh penanda waktu.'
+            'Aturan ubah username 1x/30 hari (Q2) sudah tak berlaku.'
         );
     }
 
@@ -87,60 +89,14 @@ class MemberProfileTest extends TestCase
             ->assertSessionHasErrors('alamat');
     }
 
-    public function test_username_baru_diterima_bila_belum_pernah_ubah(): void
+    public function test_username_tidak_ada_di_form_profil(): void
     {
-        $user = $this->userAktif();
+        $this->withoutVite();
 
-        $this->actingAs($user)
-            ->patch('/profil', $this->dataProfil(['username' => 'gerry_baru']))
-            ->assertSessionHasNoErrors();
-
-        $user->refresh();
-
-        $this->assertSame('gerry_baru', $user->username);
-        $this->assertNotNull($user->username_changed_at, 'Waktu ubah pertama harus tercatat.');
-    }
-
-    public function test_username_terkunci_30_hari_sejak_perubahan_terakhir(): void
-    {
-        $user = $this->userAktif([
-            'username_changed_at' => now()->subDays(5),
-        ]);
-
-        $response = $this->actingAs($user)
-            ->patch('/profil', $this->dataProfil(['username' => 'gerrylain']));
-
-        $response->assertSessionHasErrors('username');
-        $this->assertStringContainsString(
-            '30 hari',
-            (string) session('errors')->first('username')
-        );
-        $this->assertSame('gerry', $user->fresh()->username);
-    }
-
-    public function test_username_boleh_diubah_setelah_30_hari(): void
-    {
-        $user = $this->userAktif([
-            'username_changed_at' => now()->subDays(31),
-        ]);
-
-        $this->actingAs($user)
-            ->patch('/profil', $this->dataProfil(['username' => 'gerry30']))
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame('gerry30', $user->fresh()->username);
-    }
-
-    public function test_username_duplikat_ditolak(): void
-    {
-        User::factory()->create(['username' => 'taken', 'phone' => '0899999999991']);
-        $user = $this->userAktif();
-
-        $this->actingAs($user)
-            ->patch('/profil', $this->dataProfil(['username' => 'taken']))
-            ->assertSessionHasErrors('username');
-
-        $this->assertSame('gerry', $user->fresh()->username);
+        $this->actingAs($this->userAktif())
+            ->get('/profil')
+            ->assertOk()
+            ->assertDontSee('name="username"', false, 'Profil tak lagi punya field username.');
     }
 
     public function test_nomor_hp_tidak_bisa_diubah_lewat_form(): void

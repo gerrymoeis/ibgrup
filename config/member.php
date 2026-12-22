@@ -27,13 +27,6 @@ return [
     'profile' => [
         'max_alamat' => 500,
         'max_nama'   => 255,
-        'min_username' => 3,
-        'max_username' => 64,
-        /*
-         * Username boleh diubah 1x dalam 30 hari (keputusan user Q2,
-         * 21 Des 2026) - menekan abuse identitas.
-         */
-        'username_change_cooldown_days' => 30,
     ],
 
     /*
@@ -82,7 +75,7 @@ return [
     |--------------------------------------------------------------------------
     | Login
     |--------------------------------------------------------------------------
-    | Identifier: username ATAU nomor HP (keputusan user Q1, 21 Des 2026).
+    | Hanya nomor HP + password (arahan user 22 Des 2026 - username dihapus).
     */
     'login' => [
         'max_attempts'  => 5,

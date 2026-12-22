@@ -34,16 +34,6 @@
             </div>
 
             <div>
-                <label for="username" class="block text-sm font-medium">Username</label>
-                <input id="username" name="username" type="text" value="{{ old('username', $user->username) }}" required
-                       class="mt-1 w-full rounded border border-gray-300 p-2">
-                <p class="mt-1 text-xs text-gray-500">Bisa diubah 1x setiap 30 hari.</p>
-                @error('username')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
                 <label for="alamat" class="block text-sm font-medium">Alamat</label>
                 <textarea id="alamat" name="alamat" rows="3"
                           class="mt-1 w-full rounded border border-gray-300 p-2"

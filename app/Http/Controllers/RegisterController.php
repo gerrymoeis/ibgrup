@@ -10,7 +10,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
@@ -40,9 +39,8 @@ class RegisterController extends Controller
          * memakai nilai yang sama (mencegah duplikat karena beda format).
          */
         $request->merge([
-            'nama'     => trim((string) $request->input('nama')),
-            'username' => Str::lower(trim((string) $request->input('username'))),
-            'phone'    => PhoneNumber::normalize((string) $request->input('phone')),
+            'nama'  => trim((string) $request->input('nama')),
+            'phone' => PhoneNumber::normalize((string) $request->input('phone')),
         ]);
 
         $data = $request->validate($this->aturan(), $this->pesan());
@@ -50,7 +48,6 @@ class RegisterController extends Controller
         try {
             $user = User::create([
                 'nama'      => $data['nama'],
-                'username'  => $data['username'],
                 'phone'     => $data['phone'],
                 'password'  => $data['password'],
                 'peran'     => (string) config('member.default_role', 'member'),
@@ -115,14 +112,6 @@ class RegisterController extends Controller
 
         return [
             'nama'     => ['required', 'string', 'max:255'],
-            'username' => [
-                'required',
-                'string',
-                'min:' . max(3, (int) config('member.profile.min_username', 3)),
-                'max:' . (int) config('member.profile.max_username', 64),
-                'regex:/^[a-z][a-z0-9_]*$/',
-                'unique:users,username',
-            ],
             'phone'    => ['required', 'string', 'max:32', 'regex:/^08[1-9][0-9]{6,11}$/', 'unique:users,phone'],
             'password' => $password,
             'setuju'   => ['accepted'],
@@ -133,8 +122,6 @@ class RegisterController extends Controller
     private function pesan(): array
     {
         return [
-            'username.regex'  => 'Username hanya boleh huruf kecil, angka, atau underscore, dan diawali huruf.',
-            'username.unique' => 'Username sudah terdaftar. Silakan pilih yang lain.',
             'phone.regex'     => 'Nomor telepon tidak valid. Gunakan format Indonesia, contoh 081234567890.',
             'phone.unique'    => 'Nomor HP sudah terdaftar pada akun lain.',
             'password.regex'  => 'Password harus memiliki kombinasi huruf dan angka.',
@@ -147,16 +134,12 @@ class RegisterController extends Controller
     {
         $errors = [];
 
-        if (User::where('username', $data['username'])->exists()) {
-            $errors['username'] = 'Username sudah terdaftar. Silakan pilih yang lain.';
-        }
-
         if (User::where('phone', $data['phone'])->exists()) {
             $errors['phone'] = 'Nomor HP sudah terdaftar pada akun lain.';
         }
 
         return back()
-            ->withErrors($errors !== [] ? $errors : ['username' => 'Pendaftaran gagal. Silakan coba lagi.'])
+            ->withErrors($errors !== [] ? $errors : ['phone' => 'Pendaftaran gagal. Silakan coba lagi.'])
             ->withInput();
     }
 }

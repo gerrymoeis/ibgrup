@@ -16,7 +16,6 @@ class PasswordChangeTest extends TestCase
     private function userAktif(): User
     {
         return User::factory()->create([
-            'username'         => 'gerry',
             'phone'            => '081234567890',
             'password'         => 'rahasia123',
             'phone_verified_at' => now(),

@@ -11,15 +11,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Pemulihan password via OTP ke nomor HP (keputusan Q6).
+ * Pemulihan password via OTP ke nomor HP (keputusan Q6; login kini hanya
+ * no HP + password - arahan user 22 Des 2026).
  *
  * Alur 3 langkah: minta kode -> masukkan kode -> tentukan password baru.
- * Pesan respons SELALU sama untuk identifier tak dikenal / akun nonaktif
+ * Pesan respons SELALU sama untuk nomor tak dikenal / akun nonaktif
  * (anti user-enumeration); kode hanya dikirim bila akun valid & aktif.
  */
 class PasswordRecoveryController extends Controller
@@ -39,16 +39,21 @@ class PasswordRecoveryController extends Controller
     /** Kirim kode OTP (throttle 3/menit di route). */
     public function kirim(Request $request): RedirectResponse
     {
+        $request->merge([
+            'phone' => PhoneNumber::normalize(trim((string) $request->input('phone'))),
+        ]);
+
         $data = $request->validate([
-            'identifier' => ['required', 'string', 'max:64'],
+            'phone' => ['required', 'string', 'max:32', 'regex:/^08[1-9][0-9]{6,11}$/'],
         ], [
-            'identifier.required' => 'Username atau nomor HP wajib diisi.',
+            'phone.required' => 'Nomor HP wajib diisi.',
+            'phone.regex'    => 'Nomor HP tidak valid. Gunakan format Indonesia, contoh 081234567890.',
         ]);
 
         // Alur lama dibersihkan - setiap permintaan memulai dari awal.
         session()->forget(['recovery_pending_user_id', 'recovery_sah_user_id']);
 
-        $user = $this->cari(trim($data['identifier']));
+        $user = User::where('phone', $data['phone'])->first();
 
         if ($user !== null && $user->is_active) {
             try {
@@ -60,7 +65,7 @@ class PasswordRecoveryController extends Controller
         }
 
         return redirect()->route('password.kode')->with('sukses',
-            'Jika identifier terdaftar, kode verifikasi sudah dikirim ke nomor HP terdaftar.'
+            'Jika nomor terdaftar, kode verifikasi sudah dikirim ke nomor HP Anda.'
         );
     }
 
@@ -159,17 +164,6 @@ class PasswordRecoveryController extends Controller
         $this->activity->catat($user, 'reset_password', 'Password dipulihkan lewat kode OTP');
 
         return redirect('/dashboard');
-    }
-
-    private function cari(string $identifier): ?User
-    {
-        $username = Str::lower($identifier);
-        $phone = PhoneNumber::normalize($identifier);
-
-        return User::where(function ($query) use ($username, $phone) {
-            $query->where('username', $username)
-                ->orWhere('phone', $phone);
-        })->first();
     }
 
     private function pending(Request $request): ?User

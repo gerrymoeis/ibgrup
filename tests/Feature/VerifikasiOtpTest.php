@@ -151,14 +151,13 @@ class VerifikasiOtpTest extends TestCase
     {
         $this->post('/register', [
             'nama'                  => 'Gerry Moeis',
-            'username'              => 'gerry',
             'phone'                 => '+6281234567890',
             'password'              => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'setuju'                => '1',
         ])->assertRedirect('/verifikasi');
 
-        return User::where('username', 'gerry')->firstOrFail();
+        return User::where('phone', '081234567890')->firstOrFail();
     }
 
     private function kodeTerkirim(): string

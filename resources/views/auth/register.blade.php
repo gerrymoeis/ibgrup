@@ -32,16 +32,6 @@
         </div>
 
         <div>
-            <label for="username" class="block text-sm font-medium">Username</label>
-            <input id="username" name="username" type="text" value="{{ old('username') }}" required
-                   class="mt-1 w-full rounded border border-gray-300 p-2"
-                   placeholder="huruf kecil, angka, atau underscore">
-            @error('username')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-            @enderror
-        </div>
-
-        <div>
             <label for="phone" class="block text-sm font-medium">Nomor HP (WhatsApp)</label>
             <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required
                    class="mt-1 w-full rounded border border-gray-300 p-2"

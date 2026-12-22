@@ -15,7 +15,6 @@ class MemberDashboardTest extends TestCase
     {
         return User::factory()->create(array_merge([
             'nama'             => 'Gerry Moeis',
-            'username'         => 'gerry',
             'phone'            => '081234567890',
             'phone_verified_at' => now(),
         ], $ubah));
@@ -30,7 +29,7 @@ class MemberDashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Gerry Moeis');
-        $response->assertSee('gerry');
+        $response->assertSee('081234567890');
         $response->assertSee('Keluar');
     }
 

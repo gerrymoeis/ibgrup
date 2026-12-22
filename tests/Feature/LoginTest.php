@@ -14,7 +14,6 @@ class LoginTest extends TestCase
     private function userAktif(array $ubah = []): User
     {
         return User::factory()->create(array_merge([
-            'username'         => 'gerry',
             'phone'            => '081234567890',
             'password'         => 'rahasia123',
             'phone_verified_at' => now(),
@@ -25,8 +24,8 @@ class LoginTest extends TestCase
     private function dataLogin(array $ubah = []): array
     {
         return array_merge([
-            'identifier' => 'gerry',
-            'password'   => 'rahasia123',
+            'phone'    => '081234567890',
+            'password' => 'rahasia123',
         ], $ubah);
     }
 
@@ -37,11 +36,12 @@ class LoginTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertOk();
-        $response->assertSee('name="identifier"', false);
+        $response->assertSee('name="phone"', false);
+        $response->assertDontSee('name="identifier"', false, 'Login kini hanya no HP + password.');
         $response->assertSee('name="password"', false);
     }
 
-    public function test_login_dengan_username(): void
+    public function test_login_dengan_nomor_hp(): void
     {
         $user = $this->userAktif();
 
@@ -55,21 +55,35 @@ class LoginTest extends TestCase
         $user = $this->userAktif();
 
         $this->post('/login', $this->dataLogin([
-            'identifier' => '+6281234567890',
+            'phone' => '+6281234567890',
         ]))->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_identifier_username_tidak_sensitif_huruf(): void
+    public function test_nomor_hp_dinormalisasi_sebelum_dicari(): void
     {
         $user = $this->userAktif();
 
         $this->post('/login', $this->dataLogin([
-            'identifier' => '  Gerry  ',
+            'phone' => ' 0812-3456-7890 ',
         ]))->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_nomor_hp_format_salah_ditolak_dengan_pesan_jelas(): void
+    {
+        $this->userAktif();
+
+        $response = $this->post('/login', $this->dataLogin(['phone' => '12345']));
+
+        $response->assertSessionHasErrors('phone');
+        $this->assertStringContainsString(
+            'format',
+            strtolower((string) session('errors')->first('phone'))
+        );
+        $this->assertGuest();
     }
 
     public function test_password_salah_ditolak_dengan_pesan_generik(): void
@@ -78,43 +92,43 @@ class LoginTest extends TestCase
 
         $response = $this->post('/login', $this->dataLogin(['password' => 'salah123']));
 
-        $response->assertSessionHasErrors('identifier');
+        $response->assertSessionHasErrors('phone');
         $this->assertSame(
-            'Identifier atau password salah.',
-            session('errors')->first('identifier')
+            'Nomor HP atau password salah.',
+            session('errors')->first('phone')
         );
         $this->assertGuest();
     }
 
-    public function test_identifier_tidak_dikenal_ditolak_dengan_pesan_yang_sama(): void
+    public function test_nomor_hp_tidak_dikenal_ditolak_dengan_pesan_yang_sama(): void
     {
         $this->userAktif();
 
-        $response = $this->post('/login', $this->dataLogin(['identifier' => 'tidakada']));
+        $response = $this->post('/login', $this->dataLogin(['phone' => '0899999999999']));
 
-        $response->assertSessionHasErrors('identifier');
+        $response->assertSessionHasErrors('phone');
         $this->assertSame(
-            'Identifier atau password salah.',
-            session('errors')->first('identifier'),
+            'Nomor HP atau password salah.',
+            session('errors')->first('phone'),
             'Pesan harus identik agar keberadaan akun tidak bisa ditebak.'
         );
     }
 
-    public function test_rate_limit_5_percobaan_gagal_per_identifier_dan_ip(): void
+    public function test_rate_limit_5_percobaan_gagal_per_nomor_dan_ip(): void
     {
         $this->userAktif();
 
         for ($i = 0; $i < 5; $i++) {
             $this->post('/login', $this->dataLogin(['password' => "salah{$i}"]))
-                ->assertSessionHasErrors('identifier');
+                ->assertSessionHasErrors('phone');
         }
 
         $response = $this->post('/login', $this->dataLogin());
 
-        $response->assertSessionHasErrors('identifier');
+        $response->assertSessionHasErrors('phone');
         $this->assertStringContainsString(
             'Terlalu banyak percobaan',
-            (string) session('errors')->first('identifier')
+            (string) session('errors')->first('phone')
         );
         $this->assertGuest();
     }
@@ -125,10 +139,10 @@ class LoginTest extends TestCase
 
         $response = $this->post('/login', $this->dataLogin());
 
-        $response->assertSessionHasErrors('identifier');
+        $response->assertSessionHasErrors('phone');
         $this->assertStringContainsString(
             'tidak aktif',
-            (string) session('errors')->first('identifier')
+            (string) session('errors')->first('phone')
         );
         $this->assertGuest();
     }

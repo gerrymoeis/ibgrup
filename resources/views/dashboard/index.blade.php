@@ -15,10 +15,6 @@
             <dd class="font-medium">{{ $user->nama }}</dd>
         </div>
         <div class="flex justify-between gap-4">
-            <dt class="text-gray-500">Username</dt>
-            <dd class="font-medium">{{ $user->username }}</dd>
-        </div>
-        <div class="flex justify-between gap-4">
             <dt class="text-gray-500">Nomor HP</dt>
             <dd class="font-medium">{{ $user->phone }}</dd>
         </div>
