@@ -3,6 +3,7 @@
 namespace App\Services\Otp;
 
 use App\Contracts\SmsSender;
+use App\Contracts\WhatsappOtpSender;
 use App\Services\LogSmsSender;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +26,7 @@ class OtpChannelManager
     public function __construct(
         private readonly SmsSender $sms,
         private readonly LogSmsSender $log,
+        private readonly WhatsappOtpSender $whatsapp,
     ) {
     }
 
@@ -75,7 +77,7 @@ class OtpChannelManager
             . 'Jangan berikan kode ini kepada siapa pun.';
 
         match ($kanal) {
-            'whatsapp' => throw new RuntimeException('Kanal WhatsApp belum diimplementasikan (langkah L9).'),
+            'whatsapp' => $this->whatsapp->send($tujuan, $kode),
             'sms'      => $this->sms->send($tujuan, $pesan),
             'log'      => $this->log->send($tujuan, $pesan),
             default    => throw new RuntimeException("Kanal OTP tidak dikenal: {$kanal}."),

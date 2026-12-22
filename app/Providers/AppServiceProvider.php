@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\SmsSender;
+use App\Contracts\WhatsappOtpSender;
+use App\Services\CloudApiWhatsappOtpSender;
 use App\Services\LogSmsSender;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -20,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
          * alur verifikasi.
          */
         $this->app->bind(SmsSender::class, LogSmsSender::class);
+
+        /*
+         * Pengirim OTP WhatsApp: kontrak sama, adapter Cloud API (langkah L9)
+         * bisa diganti/mocking tanpa menyentuh OtpChannelManager.
+         */
+        $this->app->bind(WhatsappOtpSender::class, CloudApiWhatsappOtpSender::class);
     }
 
     /**

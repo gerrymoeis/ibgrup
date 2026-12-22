@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\SmsSender;
+use App\Contracts\WhatsappOtpSender;
 use App\Services\Otp\OtpChannelManager;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -40,6 +41,28 @@ class OtpChannelManagerTest extends TestCase
         $this->assertSame('terkirim', $hasil['status']);
         $this->assertCount(1, $this->kirimSms);
         $this->assertStringContainsString('123456', $this->kirimSms[0]['message']);
+    }
+
+    public function test_kirim_lewat_kanal_whatsapp_memakai_kontrak_pengirim(): void
+    {
+        config(['member.otp.channel' => 'whatsapp', 'member.otp.fallback' => '']);
+        $terkirim = [];
+
+        $this->app->instance(WhatsappOtpSender::class, new class($terkirim) implements WhatsappOtpSender
+        {
+            public function __construct(private array &$terkirim) {}
+
+            public function send(string $to, string $kode): void
+            {
+                $this->terkirim[] = ['to' => $to, 'kode' => $kode];
+            }
+        });
+
+        $hasil = app(OtpChannelManager::class)->kirim('+6281234567890', '123456', 'verifikasi', 10);
+
+        $this->assertSame('whatsapp', $hasil['kanal']);
+        $this->assertSame('terkirim', $hasil['status']);
+        $this->assertSame([['to' => '+6281234567890', 'kode' => '123456']], $terkirim);
     }
 
     public function test_kirim_lewat_kanal_log_hanya_diperbolehkan_di_lokal(): void
