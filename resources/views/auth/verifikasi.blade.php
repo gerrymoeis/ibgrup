@@ -53,5 +53,15 @@
             Kirim ulang kode
         </button>
     </form>
+
+    {{-- Alur user-initiated (arahan §3.2): user buka chat WA lalu mengirim
+         pesan -> webhook memicu pengiriman OTP. Tampil hanya bila nomor
+         bisnis dikonfigurasi. --}}
+    @if ($waLink)
+        <a href="{{ $waLink }}" target="_blank" rel="noopener"
+           class="mt-3 block rounded bg-green-600 p-2 text-center font-medium text-white hover:bg-green-700">
+            Kirim permintaan kode via WhatsApp
+        </a>
+    @endif
 </div>
 @endsection

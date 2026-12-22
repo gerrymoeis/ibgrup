@@ -67,6 +67,27 @@ class VerifikasiOtpTest extends TestCase
         $this->get('/verifikasi')->assertRedirect('/register');
     }
 
+    public function test_tombol_verifikasi_wa_tampil_bila_nomor_bisnis_dikonfigurasi(): void
+    {
+        config(['services.whatsapp.business_number' => '628111222333']);
+        $this->daftar();
+        $this->withoutVite();
+
+        $this->get('/verifikasi')
+            ->assertOk()
+            ->assertSee('https://wa.me/628111222333', false)
+            ->assertSee('text=', false);
+    }
+
+    public function test_tombol_verifikasi_wa_tidak_tampil_tanpa_nomor_bisnis(): void
+    {
+        config(['services.whatsapp.business_number' => null]);
+        $this->daftar();
+        $this->withoutVite();
+
+        $this->get('/verifikasi')->assertOk()->assertDontSee('wa.me');
+    }
+
     public function test_kode_valid_mengaktifkan_nomor_lalu_login(): void
     {
         $user = $this->daftar();

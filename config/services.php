@@ -45,6 +45,8 @@ return [
         'app_secret' => env('WHATSAPP_APP_SECRET'),
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
         'template_auth' => env('WHATSAPP_TEMPLATE_AUTH'),
+        // Nomor bisnis (tanpa +) untuk tombol wa.me - kosong = tombol disembunyikan.
+        'business_number' => env('WHATSAPP_BUSINESS_NUMBER'),
         'graph_url' => env('WHATSAPP_GRAPH_URL', 'https://graph.facebook.com'),
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v27.0'),
     ],

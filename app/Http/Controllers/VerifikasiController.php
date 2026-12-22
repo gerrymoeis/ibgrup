@@ -44,17 +44,14 @@ class VerifikasiController extends Controller
                 $this->otp->kirim($user);
             } catch (ValidationException $e) {
                 // Cooldown/kuota tercapai - halaman tetap tampil dengan pesan.
-                return view('auth.verifikasi', [
-                    'nomor' => PhoneNumber::mask((string) $user->phone),
-                    'pesan' => $e->errors()['phone'][0] ?? 'Kode tidak bisa dikirim saat ini.',
-                ]);
+                return view('auth.verifikasi', $this->dataVerifikasi(
+                    $user,
+                    $e->errors()['phone'][0] ?? 'Kode tidak bisa dikirim saat ini.',
+                ));
             }
         }
 
-        return view('auth.verifikasi', [
-            'nomor' => PhoneNumber::mask((string) $user->phone),
-            'pesan' => null,
-        ]);
+        return view('auth.verifikasi', $this->dataVerifikasi($user, null));
     }
 
     public function kirim(Request $request): RedirectResponse
@@ -111,6 +108,36 @@ class VerifikasiController extends Controller
     private function pengguna(Request $request): ?User
     {
         return $request->user() ?? User::find((int) session('otp_pending_user_id'));
+    }
+
+    /**
+     * Data halaman verifikasi. `waLink` = pintu alur user-initiated
+     * (arahan §3.2: user buka chat WA lalu mengirim pesan); null bila
+     * nomor bisnis belum dikonfigurasi (tombol disembunyikan).
+     *
+     * @return array{nomor: string, pesan: ?string, waLink: ?string}
+     */
+    private function dataVerifikasi(User $user, ?string $pesan): array
+    {
+        return [
+            'nomor' => PhoneNumber::mask((string) $user->phone),
+            'pesan' => $pesan,
+            'waLink' => $this->waLink(),
+        ];
+    }
+
+    private function waLink(): ?string
+    {
+        $nomor = trim((string) config('services.whatsapp.business_number', ''));
+
+        if ($nomor === '') {
+            return null;
+        }
+
+        $teks = rawurlencode('Halo, saya minta kode verifikasi IB Grup untuk nomor terdaftar saya.');
+
+        // wa.me menerima format internasional tanpa "+": 62811...
+        return 'https://wa.me/' . ltrim(PhoneNumber::toInternational($nomor), '+') . '?text=' . $teks;
     }
 
     private function adaKodeAktif(User $user): bool
