@@ -14,7 +14,7 @@ use Throwable;
  * Pemilih kanal OTP dengan fallback.
  *
  * Urutan kanal: `member.otp.channel` lalu `member.otp.fallback`.
- * - `whatsapp` : WhatsApp Cloud API (Meta) - langkah L9
+ * - `whatsapp` : WhatsApp Cloud API (Meta) - adapter L9
  * - `sms`      : provider SMS nyata via kontrak SmsSender - langkah L10
  * - `log`      : HANYA lokal/development (ditolak di production, fail-closed)
  *
