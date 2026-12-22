@@ -26,5 +26,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 
+# Script lokal spesifik mesin (path PHP hardcoded) - tidak ikut commit
+start-ibgrup.bat
+
 # Catatan kerja tidak ikut commit (lihat docs/golden_rules.md - GIT & DOKUMENTASI)
 docs/dev_notes
