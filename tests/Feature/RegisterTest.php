@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\SmsSender;
 use App\Models\MemberActivity;
 use App\Models\User;
+use App\Models\VerificationCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use RuntimeException;
 use Tests\TestCase;
 
 class RegisterTest extends TestCase
@@ -62,6 +65,48 @@ class RegisterTest extends TestCase
         ]));
 
         $this->assertSame('081234567890', User::where('username', 'gerry')->firstOrFail()->phone);
+    }
+
+    /**
+     * Pendaftaran hanya SAH bila kode OTP berhasil dikirim. Bila pengiriman
+     * gagal, tidak boleh ada akun "setengah jadi" yang tertinggal di
+     * database (prioritas 1: validitas & kelengkapan data).
+     */
+    public function test_pengiriman_otp_gagal_membatalkan_pendaftaran_secara_bersih(): void
+    {
+        config(['member.otp.channel' => 'sms', 'member.otp.fallback' => '']);
+
+        $this->app->instance(SmsSender::class, new class implements SmsSender
+        {
+            public function send(string $to, string $message): void
+            {
+                throw new RuntimeException('kanal pengiriman sedang down');
+            }
+        });
+
+        $response = $this->post('/register', $this->dataValid());
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('phone');
+        $this->assertSame(0, User::count(), 'Akun tidak boleh tersisa bila kode OTP gagal dikirim.');
+        $this->assertSame(0, VerificationCode::count(), 'Kode OTP tidak boleh tertinggal.');
+        $this->assertNull(session('otp_pending_user_id'));
+        $this->assertGuest();
+    }
+
+    public function test_pendaftaran_sukses_membuat_kode_otp_aktif(): void
+    {
+        $response = $this->post('/register', $this->dataValid());
+
+        $response->assertRedirect('/verifikasi');
+
+        $user = User::where('phone', '081234567890')->firstOrFail();
+        $kode = VerificationCode::where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('phone', $kode->kanal);
+        $this->assertSame('081234567890', $kode->tujuan);
+        $this->assertNull($kode->dipakai_pada, 'Kode masih aktif (belum dipakai).');
+        $this->assertTrue($kode->kedaluwarsa_pada->isFuture());
     }
 
     public function test_username_dinormalisasi_lowercase(): void
@@ -179,8 +224,8 @@ class RegisterTest extends TestCase
         $user = User::where('username', 'gerry')->firstOrFail();
 
         $this->assertSame(
-            ['register'],
-            MemberActivity::where('user_id', $user->id)->pluck('aksi')->all()
+            ['register', 'otp_dikirim'],
+            MemberActivity::where('user_id', $user->id)->orderBy('id')->pluck('aksi')->all()
         );
     }
 }

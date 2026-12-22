@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\PhoneVerificationService;
 use App\Support\PhoneNumber;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * Pendaftaran member Fase 1: 4 field + checkbox persetujuan (keputusan Q3).
@@ -18,8 +22,10 @@ use Illuminate\View\View;
  */
 class RegisterController extends Controller
 {
-    public function __construct(private readonly ActivityLogger $activity)
-    {
+    public function __construct(
+        private readonly ActivityLogger $activity,
+        private readonly PhoneVerificationService $otp,
+    ) {
     }
 
     public function create(): View
@@ -55,10 +61,37 @@ class RegisterController extends Controller
             return $this->gagalRace($request, $data);
         }
 
+        $this->activity->catat($user, 'register', 'Akun member dibuat');
+
+        /*
+         * Pendaftaran dianggap SAH hanya bila kode OTP berhasil dikirim.
+         * Bila pengiriman gagal, akun dihapus kembali (relasi cascade -
+         * termasuk catatan aktivitasnya) sehingga tidak ada akun "setengah
+         * jadi" di database - pendaftar bisa mendaftar ulang begitu
+         * layanan verifikasi pulih.
+         */
+        try {
+            $this->otp->kirim($user);
+        } catch (Throwable $e) {
+            $user->delete();
+
+            if ($e instanceof ValidationException) {
+                return back()->withErrors($e->errors())->withInput();
+            }
+
+            // Kegagalan tak terduga: catat detail di log, tampilkan pesan generik.
+            Log::warning('Pendaftaran dibatalkan: pengiriman kode OTP gagal', [
+                'user_id' => $user->id,
+                'error'   => $e->getMessage(),
+            ]);
+
+            return back()->withErrors([
+                'phone' => 'Pendaftaran gagal. Silakan coba lagi beberapa saat lagi.',
+            ])->withInput();
+        }
+
         // Penanda alur OTP - user BELUM login sampai kode berhasil (L5).
         session(['otp_pending_user_id' => $user->id]);
-
-        $this->activity->catat($user, 'register', 'Akun member dibuat');
 
         return redirect('/verifikasi');
     }
