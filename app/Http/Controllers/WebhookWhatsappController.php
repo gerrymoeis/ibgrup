@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\WebhookEvent;
+use App\Services\WhatsappInboundOtp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Webhook WhatsApp Cloud API (L9).
@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Log;
  */
 class WebhookWhatsappController extends Controller
 {
+    public function __construct(private readonly WhatsappInboundOtp $inbound)
+    {
+    }
+
     public function verifikasi(Request $request): JsonResponse
     {
         $token = (string) config('services.whatsapp.verify_token');
@@ -50,11 +54,18 @@ class WebhookWhatsappController extends Controller
              * firstOrCreate = dedup atomik: retry Meta menghasilkan event_id
              * sama -> tidak tersimpan dua kali. Gagal unik karena balapan
              * tetap aman karena satu selalu menang (validitas data, prioritas 1).
+             *
+             * Event pesan HANYA diproses bila baru tersimpan (wasRecentlyCreated)
+             * -> retry Meta s/d 7 hari tidak mengirim ulang OTP.
              */
-            WebhookEvent::firstOrCreate(
+            $tersimpan = WebhookEvent::firstOrCreate(
                 ['event_id' => $event['event_id']],
                 $event,
             );
+
+            if ($event['jenis'] === 'pesan' && $tersimpan->wasRecentlyCreated) {
+                $this->inbound->proses($event['payload']);
+            }
         }
 
         return response()->json(['status' => 'ok']);

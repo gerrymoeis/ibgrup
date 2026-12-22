@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\WhatsappOtpSender;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -118,6 +120,113 @@ class WebhookWhatsappTest extends TestCase
         $this->kirimWebhookRaw('bukan-json')->assertOk();
 
         $this->assertDatabaseCount('webhook_events', 0);
+    }
+
+    /*
+     * ---------------------------------------------------------------
+     * Alur user-initiated (arahan §3.2): pesan masuk dari nomor user
+     * yang BELUM terverifikasi memicu pengiriman OTP template auth.
+     * ---------------------------------------------------------------
+     */
+
+    /** @var list<array{to: string, kode: string}> */
+    private array $kirimWa = [];
+
+    public function test_pesan_masuk_dari_nomor_user_terdaftar_memicu_pengiriman_otp(): void
+    {
+        User::factory()->create(['phone' => '081234567890']);
+        $this->pasangPengirimWa();
+
+        $this->kirimWebhook($this->payloadPesanMasuk())->assertOk();
+
+        $this->assertCount(1, $this->kirimWa);
+        // Format masuk kontrak = bentuk internal (08...); adapter Cloud API
+        // yang menormalkan ke +62... (diuji di WhatsappOtpSenderTest).
+        $this->assertSame('081234567890', $this->kirimWa[0]['to']);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $this->kirimWa[0]['kode']);
+        $this->assertDatabaseHas('verification_codes', ['kanal' => 'phone']);
+    }
+
+    public function test_pesan_masuk_dari_nomor_tidak_dikenal_diam_dan_tetap_ok(): void
+    {
+        $this->pasangPengirimWa();
+
+        $this->kirimWebhook($this->payloadPesanMasuk())->assertOk();
+
+        $this->assertCount(0, $this->kirimWa);
+        $this->assertDatabaseCount('verification_codes', 0);
+    }
+
+    public function test_pesan_masuk_dari_nomor_sudah_terverifikasi_diam_dan_tetap_ok(): void
+    {
+        User::factory()->create([
+            'phone' => '081234567890',
+            'phone_verified_at' => now(),
+        ]);
+        $this->pasangPengirimWa();
+
+        $this->kirimWebhook($this->payloadPesanMasuk())->assertOk();
+
+        $this->assertCount(0, $this->kirimWa);
+        $this->assertDatabaseCount('verification_codes', 0);
+    }
+
+    public function test_event_duplikat_tidak_mengirim_otp_kedua_kali(): void
+    {
+        User::factory()->create(['phone' => '081234567890']);
+        $this->pasangPengirimWa();
+
+        $payload = $this->payloadPesanMasuk();
+        $this->kirimWebhook($payload)->assertOk();
+        $this->kirimWebhook($payload)->assertOk();
+
+        $this->assertCount(1, $this->kirimWa, 'Retry Meta (s/d 7 hari) tidak boleh mengirim ulang kode.');
+    }
+
+    /**
+     * Kuota OTP tercapai (cooldown) saat pesan masuk: tetap jawab 200
+     * agar Meta tidak retry agresif, tanpa pengiriman kedua.
+     */
+    public function test_kuota_otp_tercapai_tetap_dijawab_ok_tanpa_gagal(): void
+    {
+        User::factory()->create(['phone' => '081234567890']);
+        $this->pasangPengirimWa();
+
+        $this->kirimWebhook($this->payloadPesanMasuk())->assertOk();
+
+        // Pesan kedua dengan ID berbeda (bukan duplikat) tepat setelahnya.
+        $kedua = $this->payloadPesanMasuk();
+        $kedua['entry'][0]['changes'][0]['value']['messages'][0]['id'] = 'wamid.UJIAN-PESAN-2';
+        $this->kirimWebhook($kedua)->assertOk();
+
+        $this->assertCount(1, $this->kirimWa, 'Cooldown 60 detik harus menahan pengiriman kedua.');
+    }
+
+    /** Pasang fake pengirim WhatsApp + paksa kanal OTP = whatsapp. */
+    private function pasangPengirimWa(): void
+    {
+        config([
+            'member.otp.channel' => 'whatsapp',
+            'member.otp.fallback' => '',
+            'member.otp.log_codes' => true,
+        ]);
+
+        $uji = $this;
+
+        $this->app->instance(WhatsappOtpSender::class, new class($uji) implements WhatsappOtpSender
+        {
+            public function __construct(private object $uji) {}
+
+            public function send(string $to, string $kode): void
+            {
+                $this->uji->catatWa($to, $kode);
+            }
+        });
+    }
+
+    public function catatWa(string $to, string $kode): void
+    {
+        $this->kirimWa[] = ['to' => $to, 'kode' => $kode];
     }
 
     private function kirimWebhook(array $payload): \Illuminate\Testing\TestResponse
