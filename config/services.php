@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    /*
+     * WhatsApp Business Cloud API (PoC OTP kanal WA).
+     * Semua nilai dari .env — tidak pernah dikodekan (golden rules §5.1).
+     */
+    'whatsapp' => [
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        'template_auth' => env('WHATSAPP_TEMPLATE_AUTH'),
+        'graph_url' => env('WHATSAPP_GRAPH_URL', 'https://graph.facebook.com'),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v27.0'),
+    ],
+
 ];
