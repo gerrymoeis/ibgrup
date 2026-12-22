@@ -25,7 +25,8 @@
         <div>
             <label for="nama" class="block text-sm font-medium">Nama Lengkap</label>
             <input id="nama" name="nama" type="text" value="{{ old('nama') }}" required
-                   class="mt-1 w-full rounded border border-gray-300 p-2">
+                   class="mt-1 w-full rounded border border-gray-300 p-2"
+                   autocomplete="name">
             @error('nama')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -33,9 +34,14 @@
 
         <div>
             <label for="phone" class="block text-sm font-medium">Nomor HP (WhatsApp)</label>
-            <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required
+            <input id="phone" name="phone" type="tel" inputmode="numeric" value="{{ old('phone') }}" required
                    class="mt-1 w-full rounded border border-gray-300 p-2"
-                   placeholder="081234567890">
+                   placeholder="081234567890"
+                   autocomplete="tel">
+            <p class="mt-1 text-xs text-gray-500">
+                Gunakan nomor WhatsApp aktif. Format: 081234567890 (boleh +62812…).
+                Kode verifikasi dikirim ke nomor ini.
+            </p>
             @error('phone')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -45,7 +51,9 @@
             <label for="password" class="block text-sm font-medium">Password</label>
             <input id="password" name="password" type="password" required
                    class="mt-1 w-full rounded border border-gray-300 p-2"
-                   placeholder="min. 8 karakter, huruf + angka">
+                   placeholder="min. 8 karakter, huruf + angka"
+                   autocomplete="new-password">
+            <p class="mt-1 text-xs text-gray-500">Minimal 8 karakter, kombinasi huruf &amp; angka.</p>
             @error('password')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror

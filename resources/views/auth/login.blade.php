@@ -37,7 +37,8 @@
         <div>
             <label for="password" class="block text-sm font-medium">Password</label>
             <input id="password" name="password" type="password" required
-                   class="mt-1 w-full rounded border border-gray-300 p-2">
+                   class="mt-1 w-full rounded border border-gray-300 p-2"
+                   autocomplete="current-password">
             <p class="mt-1 text-right text-xs">
                 <a href="{{ route('password.request') }}" class="text-blue-600 hover:underline">
                     Lupa password?

@@ -7,6 +7,7 @@
     <h1 class="text-xl font-semibold">Verifikasi Nomor HP</h1>
     <p class="mt-1 text-sm text-gray-500">
         Kode verifikasi sudah dikirim ke <span class="font-medium text-gray-700">{{ $nomor }}</span>.
+        Kode terdiri dari 6 digit dan berlaku {{ (int) config('member.verification.phone_otp_ttl_minutes') }} menit.
     </p>
 
     @if ($pesan)

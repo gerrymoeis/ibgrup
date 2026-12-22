@@ -7,6 +7,7 @@
     <h1 class="text-xl font-semibold">Masukkan Kode Verifikasi</h1>
     <p class="mt-1 text-sm text-gray-500">
         Kode sudah dikirim ke <span class="font-medium text-gray-700">{{ $nomor }}</span>.
+        Kode terdiri dari 6 digit dan berlaku {{ (int) config('member.recovery.code_ttl_minutes') }} menit.
     </p>
 
     @if (session('sukses'))

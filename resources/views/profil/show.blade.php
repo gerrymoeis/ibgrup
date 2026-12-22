@@ -68,7 +68,8 @@
             <div>
                 <label for="password_lama" class="block text-sm font-medium">Password Lama</label>
                 <input id="password_lama" name="password_lama" type="password" required
-                       class="mt-1 w-full rounded border border-gray-300 p-2">
+                       class="mt-1 w-full rounded border border-gray-300 p-2"
+                       autocomplete="current-password">
                 @error('password_lama')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -78,7 +79,8 @@
                 <label for="password" class="block text-sm font-medium">Password Baru</label>
                 <input id="password" name="password" type="password" required
                        class="mt-1 w-full rounded border border-gray-300 p-2"
-                       placeholder="min. 8 karakter, huruf + angka">
+                       placeholder="min. 8 karakter, huruf + angka"
+                       autocomplete="new-password">
                 @error('password')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -87,7 +89,8 @@
             <div>
                 <label for="password_confirmation" class="block text-sm font-medium">Ulangi Password Baru</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" required
-                       class="mt-1 w-full rounded border border-gray-300 p-2">
+                       class="mt-1 w-full rounded border border-gray-300 p-2"
+                       autocomplete="new-password">
             </div>
 
             <button type="submit"
