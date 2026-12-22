@@ -30,7 +30,7 @@ class VerifikasiController extends Controller
         $user = $this->pengguna($request);
 
         if (! $user) {
-            return redirect('/register');
+            return $this->keRegister();
         }
 
         if ($user->phone_verified_at !== null) {
@@ -59,7 +59,7 @@ class VerifikasiController extends Controller
         $user = $this->pengguna($request);
 
         if (! $user) {
-            return redirect('/register');
+            return $this->keRegister();
         }
 
         if ($user->phone_verified_at !== null) {
@@ -80,7 +80,7 @@ class VerifikasiController extends Controller
         $user = $this->pengguna($request);
 
         if (! $user) {
-            return redirect('/register');
+            return $this->keRegister();
         }
 
         if ($user->phone_verified_at !== null) {
@@ -108,6 +108,18 @@ class VerifikasiController extends Controller
     private function pengguna(Request $request): ?User
     {
         return $request->user() ?? User::find((int) session('otp_pending_user_id'));
+    }
+
+    /**
+     * Sesi OTP hilang (tab baru, sesi expired, dsb.) - arahkan ke register
+     * DENGAN penjelasan, bukan bounce senyap (keluhan "error aneh").
+     */
+    private function keRegister(): RedirectResponse
+    {
+        return redirect('/register')->withErrors([
+            'phone' => 'Sesi verifikasi tidak ditemukan. Silakan daftar ulang, '
+                . 'atau masuk bila akun sudah ada.',
+        ]);
     }
 
     /**

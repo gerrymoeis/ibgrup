@@ -158,6 +158,44 @@ class PasswordResetOtpTest extends TestCase
         $this->assertNull(session('recovery_pending_user_id'));
     }
 
+    /**
+     * Anti-enumerasi END-TO-END: nomor tak dikenal harus diperlakukan sama
+     * persis dengan nomor terdaftar - halaman kode tetap tampil dan pesan
+     * "kode salah" identik, sehingga keberadaan akun tak bisa ditebak.
+     */
+    public function test_nomor_tak_dikenal_diperlakukan_sama_persis_dengan_terdaftar(): void
+    {
+        $this->userAktif();
+
+        // 1) Nomor tak dikenal: halaman kode tampil (tanpa bounce senyap)
+        $this->post('/lupa-password', ['phone' => '0899999999999'])
+            ->assertRedirect('/lupa-password/kode');
+        $this->get('/lupa-password/kode')->assertOk();
+        $this->post('/lupa-password/kode', ['kode' => '000000'])
+            ->assertSessionHasErrors('kode');
+        $pesanTakDikenal = (string) session('errors')->first('kode');
+
+        // 2) Nomor terdaftar: pesan harus identik
+        $this->post('/lupa-password', ['phone' => '081234567890'])
+            ->assertRedirect('/lupa-password/kode');
+        $this->get('/lupa-password/kode')->assertOk();
+        $this->post('/lupa-password/kode', ['kode' => $this->kodeSalah()])
+            ->assertSessionHasErrors('kode');
+
+        $this->assertSame(
+            $pesanTakDikenal,
+            (string) session('errors')->first('kode'),
+            'Pesan "kode salah" harus identik - keberadaan akun tidak bisa ditebak.'
+        );
+        $this->assertNull(session('recovery_sah_user_id'), 'Nomor tak dikenal tidak pernah membuka sesi sah.');
+    }
+
+    /** Buka /lupa-password/kode langsung (tanpa pernah minta kode) = bounce ke form. */
+    public function test_halaman_kode_tanpa_pernah_minta_kode_redirect_ke_form(): void
+    {
+        $this->get('/lupa-password/kode')->assertRedirect('/lupa-password');
+    }
+
     public function test_kode_salah_ditolak(): void
     {
         $this->userAktif();

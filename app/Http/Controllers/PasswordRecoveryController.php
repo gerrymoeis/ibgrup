@@ -39,6 +39,15 @@ class PasswordRecoveryController extends Controller
     /** Kirim kode OTP (throttle 3/menit di route). */
     public function kirim(Request $request): RedirectResponse
     {
+        // Alur lama dibersihkan - setiap permintaan memulai dari awal.
+        // Nomor yang diminta SELALU disimpan (masked) agar halaman kode
+        // tampil identik untuk nomor terdaftar maupun tidak (anti-enumerasi).
+        session()->forget([
+            'recovery_pending_user_id',
+            'recovery_sah_user_id',
+            'recovery_nomor_tampil',
+        ]);
+
         $request->merge([
             'phone' => PhoneNumber::normalize(trim((string) $request->input('phone'))),
         ]);
@@ -50,8 +59,7 @@ class PasswordRecoveryController extends Controller
             'phone.regex'    => 'Nomor HP tidak valid. Gunakan format Indonesia, contoh 081234567890.',
         ]);
 
-        // Alur lama dibersihkan - setiap permintaan memulai dari awal.
-        session()->forget(['recovery_pending_user_id', 'recovery_sah_user_id']);
+        session(['recovery_nomor_tampil' => PhoneNumber::mask($data['phone'])]);
 
         $user = User::where('phone', $data['phone'])->first();
 
@@ -69,17 +77,25 @@ class PasswordRecoveryController extends Controller
         );
     }
 
-    /** Halaman input kode. */
+    /**
+     * Halaman input kode. Tampil SELALU selama user pernah mengirim
+     * permintaan (nomor terdaftar atau tidak) - tampilan & pesan identik
+     * sehingga keberadaan akun tidak bisa ditebak (anti-enumerasi).
+     */
     public function kode(Request $request): View|RedirectResponse
     {
+        $tampil = (string) session('recovery_nomor_tampil');
         $user = $this->pending($request);
 
-        if (! $user) {
+        // Buka langsung tanpa pernah minta kode - tak ada yang ditampilkan.
+        if ($user === null && $tampil === '') {
             return redirect()->route('password.request');
         }
 
         return view('auth.lupa_kode', [
-            'nomor' => PhoneNumber::mask((string) $user->phone),
+            'nomor' => $user !== null
+                ? PhoneNumber::mask((string) $user->phone)
+                : $tampil,
         ]);
     }
 
@@ -88,21 +104,19 @@ class PasswordRecoveryController extends Controller
     {
         $user = $this->pending($request);
 
-        if (! $user) {
-            return redirect()->route('password.request');
-        }
-
         $data = $request->validate([
             'kode' => ['required', 'string'],
         ]);
 
-        if (! $this->otp->verifikasi($user, $data['kode'], 'recovery')) {
+        // Nomor tak dikenal: pesan SAMA persis dengan kode salah pada nomor
+        // terdaftar - penyerang tidak bisa membedakan (anti-enumerasi).
+        if (! $user || ! $this->otp->verifikasi($user, $data['kode'], 'recovery')) {
             return back()->withErrors([
                 'kode' => 'Kode salah atau sudah kedaluwarsa. Periksa kembali atau minta kode baru.',
             ])->withInput();
         }
 
-        session()->forget('recovery_pending_user_id');
+        session()->forget(['recovery_pending_user_id', 'recovery_nomor_tampil']);
         session(['recovery_sah_user_id' => $user->id]);
 
         return redirect()->route('password.reset');

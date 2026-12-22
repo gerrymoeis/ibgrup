@@ -67,6 +67,18 @@ class VerifikasiOtpTest extends TestCase
         $this->get('/verifikasi')->assertRedirect('/register');
     }
 
+    /** Bounce tanpa penjelasan = "error aneh" (keluhan user) - harus ada pesan ramah. */
+    public function test_verifikasi_tanpa_sesi_mengarahkan_ke_register_dengan_penjelasan(): void
+    {
+        $this->withoutVite();
+
+        $this->get('/verifikasi')->assertRedirect('/register');
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Sesi verifikasi tidak ditemukan', false);
+    }
+
     public function test_tombol_verifikasi_wa_tampil_bila_nomor_bisnis_dikonfigurasi(): void
     {
         config(['services.whatsapp.business_number' => '628111222333']);
